@@ -42,16 +42,63 @@ In order to support custom recipe types with its own gui, recipe layouts are cap
 ## Development
 Project is developed using AI agents. Conventional commits format is used. Issues and PRs are welcome.
 
-### Overview
-`shared/` - Mobile app shared code in KMP and Compose Multiplatform.
+### Structure
 
-`androidApp/` - Android wrapper
+```
+.
+├── shared/          # the mobile app itself, shared between Android and iOS
+├── androidApp/      # thin Android wrapper that hosts the shared app
+├── iosApp/          # thin iOS wrapper (Xcode project)
+├── protocol/        # protobuf messages the mod and the app exchange
+├── mod/
+│   ├── common/      # mod code that doesn't depend on a mod loader
+│   ├── fabric/      # Fabric entrypoint and hooks
+│   └── neoforge/    # NeoForge entrypoint and hooks
+├── tools/probe/     # small CLI that pairs with the mod like the app does, handy for debugging
+```
 
-`iosApp` - iOS wrapper
+### Stack
 
-`protocol` - protobuf definitions of wire protocol
+#### App
 
-`mod` - Minecraft mod, divided in common and loader specific code using Architectury
+| Technology | Usage |
+|---|---|
+| Kotlin Multiplatform | one codebase for Android and iOS |
+| Compose Multiplatform | shared UI on both platforms |
+| Navigation 3 | moving between screens |
+| SQLDelight | the offline catalog in SQLite |
+| Ktor sockets | the TCP connection to the mod |
+| Wire | protobuf classes for the protocol |
+| Google code scanner / AVFoundation | scanning the QR code on Android / iOS |
+
+#### Mod
+
+| Technology | Usage |
+|---|---|
+| Java | the mod itself |
+| Architectury Loom | building Fabric and NeoForge versions from one codebase |
+| Fabric API | loader hooks on Fabric |
+| protobuf-javalite | protobuf classes for the protocol |
+| EMI (optional) | reading modded recipe types and their layouts |
+
+### Architecture
+
+The mod and the app are two independent programs connected only by the protocol in `protocol/`.
+
+**Mod.** When you open the pairing screen in game, the mod starts a TCP listener and shows a QR code with the machine's addresses, the port and a one-time token. Once the app connects and authenticates, the mod builds a snapshot of the game: it walks the item registry, renders item icons on the render thread and packs them into atlases, and collects recipes from vanilla and, if installed, from EMI. Recipe types with their own GUI are captured as a background image plus the positions of their slots, so the app can draw them without knowing anything about the mod that added them. The snapshot is streamed back to the app, and the listener shuts down as soon as the transfer completes or the player leaves the world.
+
+Everything that touches a specific loader goes through a small `Platform` abstraction, so `mod/common` stays loader agnostic and the `fabric` and `neoforge` modules only wire up entrypoints and hooks.
+
+**App.** The app follows MVVM with a layered layout inside `shared/`:
+
+- `data` handles pairing, the socket transport, scanning and the SQLDelight catalog;
+- `domain` holds the catalog and recipe models the rest of the app works with;
+- `presentation` contains ViewModels, each exposing a single immutable UI state;
+- `ui` contains the Compose screens and a Minecraft-styled design system.
+
+`AppGraph` wires everything together and is created by the Android and iOS wrappers. Each scan is merged into the catalog keyed by mod release, so data from several instances and modpacks lives side by side and browsing works entirely offline.
+
+The reasoning behind the bigger decisions is recorded in [`docs/adr`](docs/adr).
 
 ### Building
 
@@ -93,4 +140,5 @@ Mod (neoforge):
 - Visualize crafting tree down to raw materials
 - Better support for modpacks without EMI
 - Newer versions of MC
+- Adaptive UI for larger screens
 
