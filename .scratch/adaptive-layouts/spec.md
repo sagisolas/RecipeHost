@@ -20,6 +20,7 @@ The mobile app was laid out for portrait phones. On tablets, unfolded foldables 
 | Bookmarks | Grid with as many equal columns of at least 300 dp as fit |
 | Item screen | Recipes and Uses side by side at window width ≥ 840 dp, whatever the height; tabs otherwise |
 | Settings, mod filter, mod versions, licenses | Content at most 600 dp wide, centred |
+| Welcome | Steps in a grid with columns of at least 200 dp, at most 840 dp wide in total and centred: three across, or stacked on a portrait phone |
 | Captured recipe images | Drawn 280 dp wide, whatever the `Recipe layout`'s own size |
 
 ## Decisions
@@ -40,7 +41,7 @@ The mobile app was laid out for portrait phones. On tablets, unfolded foldables 
 
 - List-detail panes, such as the grid beside an Item.
 - Layouts around a foldable's hinge.
-- Changes to the item grid, Welcome and Scan progress.
+- Changes to the item grid and Scan progress.
 - Paging recipe bodies (`app-performance/02`).
 
 ## Testing
@@ -55,3 +56,4 @@ The mobile app was laid out for portrait phones. On tablets, unfolded foldables 
 2. Recipe image width, wrapping generic recipes, bookmark grid.
 3. Item screen in two columns (needs 01 and 02).
 4. Maximum content width, scrolling Settings.
+5. Welcome steps in an adaptive grid.
