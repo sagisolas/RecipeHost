@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -27,10 +26,13 @@ import org.sagisolas.recipehost.presentation.ModListViewModel
 import org.sagisolas.recipehost.shared.generated.resources.Res
 import org.sagisolas.recipehost.shared.generated.resources.back
 import org.sagisolas.recipehost.shared.generated.resources.mod_list_title
+import org.sagisolas.recipehost.ui.AppTheme
+import org.sagisolas.recipehost.ui.WindowSizePreviews
 import org.sagisolas.recipehost.ui.designsystem.McHeader
 import org.sagisolas.recipehost.ui.designsystem.McText
 import org.sagisolas.recipehost.ui.designsystem.McTheme
 import org.sagisolas.recipehost.ui.designsystem.mcBackground
+import org.sagisolas.recipehost.ui.designsystem.mcContentWidth
 import org.sagisolas.recipehost.ui.navigation.Navigator
 import org.sagisolas.recipehost.ui.tabScreenInsetsPadding
 
@@ -42,18 +44,34 @@ internal fun ModListScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    ModListContent(
+        state.mods,
+        onChoose = {
+            viewModel.chooseMod(it)
+            navigator.pop()
+        },
+        onBack = navigator::pop,
+        modifier,
+    )
+}
+
+@Composable
+private fun ModListContent(
+    mods: List<ModListEntry>,
+    onChoose: (modId: String) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier.fillMaxSize().mcBackground(McTheme.skin.screen).tabScreenInsetsPadding()) {
-        McHeader(stringResource(Res.string.mod_list_title), navigator::pop, stringResource(Res.string.back))
+        McHeader(stringResource(Res.string.mod_list_title), onBack, stringResource(Res.string.back))
         // No side padding or gaps here: each row pads itself inside its tap area, edge to edge.
-        LazyColumn(contentPadding = PaddingValues(vertical = 4.dp)) {
-            items(state.mods, key = { it.modId }) { mod ->
-                ModRow(
-                    mod,
-                    onClick = {
-                        viewModel.chooseMod(mod.modId)
-                        navigator.pop()
-                    },
-                )
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            items(mods, key = { it.modId }) { mod ->
+                ModRow(mod, onClick = { onChoose(mod.modId) })
             }
         }
     }
@@ -69,11 +87,19 @@ private fun ModRow(
     onClick: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 12.dp),
+        Modifier.mcContentWidth().clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         McText(mod.name, Modifier.weight(1f), color = McTheme.colors.textOnDark, maxLines = 2)
         McText(mod.itemCount.toString(), color = McTheme.colors.textHint, maxLines = 1)
+    }
+}
+
+@WindowSizePreviews
+@Composable
+private fun ModListPreview() {
+    AppTheme {
+        ModListContent(List(30) { ModListEntry("mod_$it", "Mod $it", it * 40L) }, onChoose = {}, onBack = {})
     }
 }

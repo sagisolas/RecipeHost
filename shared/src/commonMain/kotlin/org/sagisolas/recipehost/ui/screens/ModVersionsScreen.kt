@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,15 +23,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.sagisolas.recipehost.presentation.ModVersionsEntry
 import org.sagisolas.recipehost.presentation.ModVersionsViewModel
+import org.sagisolas.recipehost.presentation.ReleaseOption
 import org.sagisolas.recipehost.shared.generated.resources.Res
 import org.sagisolas.recipehost.shared.generated.resources.back
 import org.sagisolas.recipehost.shared.generated.resources.mod_release
 import org.sagisolas.recipehost.shared.generated.resources.mod_versions_title
+import org.sagisolas.recipehost.ui.AppTheme
+import org.sagisolas.recipehost.ui.WindowSizePreviews
 import org.sagisolas.recipehost.ui.designsystem.McDropdown
 import org.sagisolas.recipehost.ui.designsystem.McHeader
 import org.sagisolas.recipehost.ui.designsystem.McText
 import org.sagisolas.recipehost.ui.designsystem.McTheme
 import org.sagisolas.recipehost.ui.designsystem.mcBackground
+import org.sagisolas.recipehost.ui.designsystem.mcContentWidth
 import org.sagisolas.recipehost.ui.navigation.Navigator
 import org.sagisolas.recipehost.ui.tabScreenInsetsPadding
 
@@ -47,9 +50,19 @@ internal fun ModVersionsScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    ModVersionsContent(state.mods, viewModel::select, onBack = navigator::pop, modifier)
+}
+
+@Composable
+private fun ModVersionsContent(
+    mods: List<ModVersionsEntry>,
+    onSelectRelease: (modId: String, releaseId: Long) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier.fillMaxSize().mcBackground(McTheme.skin.screen).tabScreenInsetsPadding()) {
-        McHeader(stringResource(Res.string.mod_versions_title), navigator::pop, stringResource(Res.string.back))
-        ModRows(viewModel::select, state.mods)
+        McHeader(stringResource(Res.string.mod_versions_title), onBack, stringResource(Res.string.back))
+        ModRows(onSelectRelease, mods)
     }
 }
 
@@ -59,7 +72,9 @@ private fun ModRows(
     mods: List<ModVersionsEntry>,
 ) {
     LazyColumn(
+        Modifier.fillMaxSize(),
         contentPadding = PaddingValues(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         items(mods, key = { it.modId }) { mod ->
@@ -75,7 +90,7 @@ private fun ModRow(
     onSelectRelease: (Long) -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        Modifier.mcContentWidth().padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -99,3 +114,11 @@ private fun ModRow(
 
 /** Fixed, so every row's dropdown lines up whatever its release labels are. */
 private val ReleaseDropdownWidth = 160.dp
+
+@WindowSizePreviews
+@Composable
+private fun ModVersionsPreview() {
+    val mods =
+        List(20) { ModVersionsEntry("mod_$it", "Mod $it", listOf(ReleaseOption(1, "6.0.$it", "1.21.1")), 1) }
+    AppTheme { ModVersionsContent(mods, onSelectRelease = { _, _ -> }, onBack = {}) }
+}

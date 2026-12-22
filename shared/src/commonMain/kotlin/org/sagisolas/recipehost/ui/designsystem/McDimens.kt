@@ -51,4 +51,7 @@ internal object McDimens {
     val NavigationItemHeight = 64.dp
     val NavigationRailMinWidth = 80.dp
     val NavigationIconSize = 24.dp
+
+    /** The widest a list's rows, a form or a text get, so a large window doesn't stretch them. */
+    val MaxContentWidth = 600.dp
 }

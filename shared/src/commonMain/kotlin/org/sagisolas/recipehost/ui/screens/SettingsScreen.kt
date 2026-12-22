@@ -10,10 +10,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,6 +33,7 @@ import org.sagisolas.recipehost.domain.catalog.CatalogCounts
 import org.sagisolas.recipehost.platform.POLICY_PLATFORM
 import org.sagisolas.recipehost.presentation.ByteSize
 import org.sagisolas.recipehost.presentation.ByteUnit
+import org.sagisolas.recipehost.presentation.SettingsUiState
 import org.sagisolas.recipehost.presentation.SettingsViewModel
 import org.sagisolas.recipehost.presentation.byteSizeOf
 import org.sagisolas.recipehost.shared.generated.resources.Res
@@ -59,11 +61,14 @@ import org.sagisolas.recipehost.shared.generated.resources.size_decimal
 import org.sagisolas.recipehost.shared.generated.resources.size_gigabytes
 import org.sagisolas.recipehost.shared.generated.resources.size_kilobytes
 import org.sagisolas.recipehost.shared.generated.resources.size_megabytes
+import org.sagisolas.recipehost.ui.AppTheme
+import org.sagisolas.recipehost.ui.WindowSizePreviews
 import org.sagisolas.recipehost.ui.designsystem.McButton
 import org.sagisolas.recipehost.ui.designsystem.McPanel
 import org.sagisolas.recipehost.ui.designsystem.McText
 import org.sagisolas.recipehost.ui.designsystem.McTheme
 import org.sagisolas.recipehost.ui.designsystem.mcBackground
+import org.sagisolas.recipehost.ui.designsystem.mcContentWidth
 import org.sagisolas.recipehost.ui.tabScreenInsetsPadding
 
 /**
@@ -84,21 +89,36 @@ internal fun SettingsScreen(
     if (state.cleared) {
         LaunchedEffect(Unit) { onCleared() }
     }
+    SettingsContent(state, viewModel::requestClear, onOpenModVersions, onOpenLicenses, modifier)
+    if (state.confirming) {
+        ClearCatalogDialog(onConfirm = viewModel::confirmClear, onCancel = viewModel::cancelClear)
+    }
+}
+
+/** The sections, with the footer at the bottom of the window, or below them when they need to scroll. */
+@Composable
+private fun SettingsContent(
+    state: SettingsUiState,
+    onClear: () -> Unit,
+    onOpenModVersions: () -> Unit,
+    onOpenLicenses: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier
             .fillMaxSize()
             .mcBackground(McTheme.skin.screen)
             .tabScreenInsetsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        ModsSection(onOpenModVersions)
-        CatalogSection(state.counts, state.clearEnabled, onClear = viewModel::requestClear)
-        Spacer(Modifier.weight(1f))
-        AppInfoFooter(onOpenLicenses)
-    }
-    if (state.confirming) {
-        ClearCatalogDialog(onConfirm = viewModel::confirmClear, onCancel = viewModel::cancelClear)
+        Column(Modifier.mcContentWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            ModsSection(onOpenModVersions)
+            CatalogSection(state.counts, state.clearEnabled, onClear)
+        }
+        AppInfoFooter(onOpenLicenses, Modifier.mcContentWidth().padding(top = 16.dp))
     }
 }
 
@@ -148,10 +168,13 @@ private fun CatalogSection(
  * privacy policy and open source licenses, in muted text.
  */
 @Composable
-private fun AppInfoFooter(onOpenLicenses: () -> Unit) {
+private fun AppInfoFooter(
+    onOpenLicenses: () -> Unit,
+    modifier: Modifier,
+) {
     val style = McTheme.typography.small
     val color = McTheme.colors.textOnDarkMuted
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row {
             val author = stringResource(Res.string.settings_author, AppInfo.AUTHOR)
             val line = stringResource(Res.string.settings_author_email, author, AppInfo.AUTHOR_EMAIL)
@@ -261,4 +284,10 @@ private fun ClearCatalogDialog(
             }
         }
     }
+}
+
+@WindowSizePreviews
+@Composable
+private fun SettingsPreview() {
+    AppTheme { SettingsContent(SettingsUiState(CatalogCounts(12, 3456, 7890, 12_345_678)), {}, {}, {}) }
 }

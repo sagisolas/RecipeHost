@@ -1,6 +1,6 @@
 # Maximum content width, and scrolling Settings
 
-Status: ready-for-agent
+Status: done
 Blocked by: —
 Spec: ../spec.md
 
