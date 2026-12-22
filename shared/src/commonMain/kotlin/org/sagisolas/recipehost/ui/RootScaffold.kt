@@ -124,13 +124,15 @@ private fun TabsLayout(
             WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND,
         )
     val navigationSide = if (showRail) WindowInsetsSides.Start else WindowInsetsSides.Bottom
-    Row(modifier.fillMaxSize()) {
+    // The rail starts below the status bar, which has the screens' background across the whole window.
+    Row(modifier.fillMaxSize().mcBackground(McTheme.skin.screen)) {
         if (showRail) {
             McNavigationRail(
                 items,
                 selectedIndex,
                 onSelect,
-                windowInsets = tabInsets.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical),
+                windowInsets = tabInsets.only(WindowInsetsSides.Start + WindowInsetsSides.Bottom),
+                modifier = Modifier.windowInsetsPadding(tabInsets.only(WindowInsetsSides.Top)),
             )
         }
         Column(Modifier.weight(1f)) {
@@ -152,12 +154,14 @@ private val tabInsets: WindowInsets
     @Composable get() = WindowInsets.systemBars.union(WindowInsets.displayCutout)
 
 /**
- * Keeps a tab screen's content clear of the system bars and display cutouts, except on the side
- * that the navigation bar or rail takes. Apply it after the screen's background, so the background
+ * Keeps a tab screen's content clear of the system bars and display cutouts on [sides], except on
+ * the side that the navigation bar or rail takes. Apply it after the screen's background, so the background
  * runs behind them.
  */
 @Composable
-internal fun Modifier.tabScreenInsetsPadding(): Modifier = windowInsetsPadding(tabInsets)
+internal fun Modifier.tabScreenInsetsPadding(
+    sides: WindowInsetsSides = WindowInsetsSides.Horizontal + WindowInsetsSides.Vertical,
+): Modifier = windowInsetsPadding(tabInsets.only(sides))
 
 /** A tab's entry in the bar or rail. */
 @Composable

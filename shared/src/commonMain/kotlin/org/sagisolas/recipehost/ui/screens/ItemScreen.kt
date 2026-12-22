@@ -50,6 +50,7 @@ import org.sagisolas.recipehost.ui.designsystem.McSlot
 import org.sagisolas.recipehost.ui.designsystem.McTabs
 import org.sagisolas.recipehost.ui.designsystem.McText
 import org.sagisolas.recipehost.ui.designsystem.McTheme
+import org.sagisolas.recipehost.ui.designsystem.McVerticalDivider
 import org.sagisolas.recipehost.ui.designsystem.mcBackground
 import org.sagisolas.recipehost.ui.item.IconAtlasCache
 import org.sagisolas.recipehost.ui.item.LayoutImageCache
@@ -116,7 +117,8 @@ private fun ItemContent(
         }
         Row(Modifier.weight(1f)) {
             val shown = if (sideBySide) ItemTab.entries else listOf(state.tab)
-            shown.forEach { tab ->
+            shown.forEachIndexed { index, tab ->
+                if (index > 0) McVerticalDivider()
                 Column(Modifier.weight(1f)) {
                     if (sideBySide) {
                         McText(

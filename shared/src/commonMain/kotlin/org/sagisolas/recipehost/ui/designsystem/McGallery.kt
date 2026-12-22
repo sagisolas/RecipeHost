@@ -112,6 +112,14 @@ internal fun McGallery(modifier: Modifier = Modifier) {
                 McDropdown(releases, selected, { selected = it }, { it }, Modifier.width(240.dp))
             }
 
+            Section("McVerticalDivider") {
+                Row(Modifier.height(40.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    McText("Left")
+                    McVerticalDivider()
+                    McText("Right")
+                }
+            }
+
             Section("McNavigationRail") {
                 McNavigationRail(
                     navigationItems,

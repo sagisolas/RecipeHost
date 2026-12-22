@@ -20,6 +20,7 @@ import org.sagisolas.recipehost.shared.generated.resources.mc_bottom_bar_item_pr
 import org.sagisolas.recipehost.shared.generated.resources.mc_bottom_bar_item_selected
 import org.sagisolas.recipehost.shared.generated.resources.mc_container_slot
 import org.sagisolas.recipehost.shared.generated.resources.mc_dirt_background
+import org.sagisolas.recipehost.shared.generated.resources.mc_divider
 import org.sagisolas.recipehost.shared.generated.resources.mc_dropdown_option_pressed
 import org.sagisolas.recipehost.shared.generated.resources.mc_menu_background
 import org.sagisolas.recipehost.shared.generated.resources.mc_missing_texture
@@ -54,6 +55,7 @@ internal data class McSkin(
     /** A list scrollbar's track and thumb, drawn by [mcVerticalScrollbar]. */
     val scrollerTrack: McTexture,
     val scrollerThumb: McTexture,
+    val divider: McTexture,
     val navigation: McTexture,
     val navigationItemSelected: McTexture,
     val navigationItem: McStateTextures,
@@ -107,6 +109,7 @@ internal fun rememberMcSkin(): McSkin {
         progressFill = texture(Res.drawable.mc_boss_bar_green_progress, border = 1),
         scrollerTrack = texture(Res.drawable.mc_scroller_background, border = 0),
         scrollerThumb = texture(Res.drawable.mc_scroller, border = 1),
+        divider = texture(Res.drawable.mc_divider, border = 0),
         navigation = texture(Res.drawable.mc_bottom_bar, border = 1),
         navigationItemSelected = texture(Res.drawable.mc_bottom_bar_item_selected, border = 1),
         navigationItem =
