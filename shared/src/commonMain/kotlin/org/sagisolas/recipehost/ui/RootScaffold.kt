@@ -5,21 +5,29 @@
  */
 package org.sagisolas.recipehost.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import androidx.window.core.layout.WindowSizeClass
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.sagisolas.recipehost.shared.generated.resources.Res
@@ -29,8 +37,11 @@ import org.sagisolas.recipehost.shared.generated.resources.ic_grid_view
 import org.sagisolas.recipehost.shared.generated.resources.tab_bookmarks
 import org.sagisolas.recipehost.shared.generated.resources.tab_items
 import org.sagisolas.recipehost.shared.generated.resources.tab_settings
-import org.sagisolas.recipehost.ui.designsystem.McBottomBar
-import org.sagisolas.recipehost.ui.designsystem.McBottomBarItem
+import org.sagisolas.recipehost.ui.designsystem.McNavigationBar
+import org.sagisolas.recipehost.ui.designsystem.McNavigationItem
+import org.sagisolas.recipehost.ui.designsystem.McNavigationRail
+import org.sagisolas.recipehost.ui.designsystem.McTheme
+import org.sagisolas.recipehost.ui.designsystem.mcBackground
 import org.sagisolas.recipehost.ui.navigation.Navigator
 import org.sagisolas.recipehost.ui.navigation.Screen
 import org.sagisolas.recipehost.ui.navigation.StackEntry
@@ -41,8 +52,9 @@ import org.sagisolas.recipehost.ui.navigation.predictivePopTransition
 import org.sagisolas.recipehost.ui.navigation.pushTransition
 
 /**
- * The bottom-navigation root: a `NavDisplay` of the selected tab's stack above the [McBottomBar],
- * which stays visible on pushed screens. Back is handled by `NavDisplay`, which calls [Navigator.pop].
+ * The tabs' root: a `NavDisplay` of the selected tab's stack, beside an [McNavigationRail] in a large
+ * window and above an [McNavigationBar] otherwise. Either stays visible on pushed screens. Back is
+ * handled by `NavDisplay`, which calls [Navigator.pop].
  */
 @Composable
 internal fun RootScaffold(
@@ -67,12 +79,16 @@ internal fun RootScaffold(
                 },
             )
         }
-    val items = Tab.entries.map { barItem(it) }
-    Column(modifier.fillMaxSize()) {
+    TabsLayout(
+        items = Tab.entries.map { navigationItem(it) },
+        selectedIndex = navigator.selectedTab.ordinal,
+        onSelect = { navigator.selectTab(Tab.entries[it]) },
+        modifier = modifier,
+    ) { contentModifier ->
         NavDisplay(
             entries = entries.getValue(navigator.selectedTab),
             onBack = navigator::pop,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = contentModifier,
             // A push slides the new screen in from the right; a pop slides the screen being left
             // off to the right, quickly for the back button and with the finger for the back
             // gesture. The push checks the stack depth: NavDisplay also consults transitionSpec
@@ -87,36 +103,85 @@ internal fun RootScaffold(
             popTransitionSpec = { popTransition() },
             predictivePopTransitionSpec = { predictivePopTransition() },
         )
-        McBottomBar(
-            items = items,
-            selectedIndex = navigator.selectedTab.ordinal,
-            onSelect = { navigator.selectTab(Tab.entries[it]) },
-        )
     }
 }
 
 /**
- * Keeps a tab screen's content below the status bar and clear of display cutouts. Apply it after
- * the screen's background, so the background runs behind the status bar; the bottom bar takes the
- * navigation bar.
+ * [content] with the navigation for the window's size: a rail beside it, or a bar below it. The
+ * content keeps its place in the composition when a resize swaps the two, so it keeps its state.
  */
 @Composable
-internal fun Modifier.tabScreenInsetsPadding(): Modifier =
-    windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+private fun TabsLayout(
+    items: List<McNavigationItem>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable (Modifier) -> Unit,
+) {
+    val showRail =
+        currentWindowAdaptiveInfoV2().windowSizeClass.isAtLeastBreakpoint(
+            WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
+            WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND,
+        )
+    val navigationSide = if (showRail) WindowInsetsSides.Start else WindowInsetsSides.Bottom
+    Row(modifier.fillMaxSize()) {
+        if (showRail) {
+            McNavigationRail(
+                items,
+                selectedIndex,
+                onSelect,
+                windowInsets = tabInsets.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical),
+            )
+        }
+        Column(Modifier.weight(1f)) {
+            content(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    // A sliding screen starts or ends beyond the content's edges, over the rail.
+                    .clipToBounds()
+                    .consumeWindowInsets(tabInsets.only(navigationSide)),
+            )
+            if (!showRail) McNavigationBar(items, selectedIndex, onSelect)
+        }
+    }
+}
 
-/** A tab's entry in the bar. */
+/** The system bars and display cutouts, but not the keyboard, which covers a tab screen. */
+private val tabInsets: WindowInsets
+    @Composable get() = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+
+/**
+ * Keeps a tab screen's content clear of the system bars and display cutouts, except on the side
+ * that the navigation bar or rail takes. Apply it after the screen's background, so the background
+ * runs behind them.
+ */
 @Composable
-private fun barItem(tab: Tab): McBottomBarItem =
+internal fun Modifier.tabScreenInsetsPadding(): Modifier = windowInsetsPadding(tabInsets)
+
+/** A tab's entry in the bar or rail. */
+@Composable
+private fun navigationItem(tab: Tab): McNavigationItem =
     when (tab) {
         Tab.Items -> {
-            McBottomBarItem(stringResource(Res.string.tab_items), painterResource(Res.drawable.ic_grid_view))
+            McNavigationItem(stringResource(Res.string.tab_items), painterResource(Res.drawable.ic_grid_view))
         }
 
         Tab.Bookmarks -> {
-            McBottomBarItem(stringResource(Res.string.tab_bookmarks), painterResource(Res.drawable.ic_bookmark))
+            McNavigationItem(stringResource(Res.string.tab_bookmarks), painterResource(Res.drawable.ic_bookmark))
         }
 
         Tab.Settings -> {
-            McBottomBarItem(stringResource(Res.string.tab_settings), painterResource(Res.drawable.ic_build))
+            McNavigationItem(stringResource(Res.string.tab_settings), painterResource(Res.drawable.ic_build))
         }
     }
+
+@WindowSizePreviews
+@Composable
+private fun TabsLayoutPreview() {
+    AppTheme {
+        TabsLayout(Tab.entries.map { navigationItem(it) }, selectedIndex = 0, onSelect = {}) {
+            Box(it.mcBackground(McTheme.skin.screen))
+        }
+    }
+}

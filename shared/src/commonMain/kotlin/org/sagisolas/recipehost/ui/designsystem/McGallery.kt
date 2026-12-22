@@ -9,6 +9,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,6 +36,10 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 internal fun McGallery(modifier: Modifier = Modifier) {
+    var tab by remember { mutableIntStateOf(0) }
+    val missingTexture = McTheme.skin.missingTexture
+    val missingIcon = remember(missingTexture) { BitmapPainter(missingTexture, filterQuality = FilterQuality.None) }
+    val navigationItems = listOf(McNavigationItem("Items", missingIcon), McNavigationItem("Settings", missingIcon))
     Column(Modifier.fillMaxSize().mcBackground(McTheme.skin.screen).then(modifier)) {
         Column(
             modifier =
@@ -78,14 +83,11 @@ internal fun McGallery(modifier: Modifier = Modifier) {
                 var text by remember { mutableStateOf("") }
                 McTextField(text, { text = it }, Modifier.width(240.dp), hint = "Search items")
                 var clearable by remember { mutableStateOf("Clear me") }
-                val missingTexture = McTheme.skin.missingTexture
-                val icon =
-                    remember(missingTexture) { BitmapPainter(missingTexture, filterQuality = FilterQuality.None) }
                 McTextField(
                     clearable,
                     { clearable = it },
                     Modifier.width(240.dp),
-                    trailing = { McTextFieldIconButton(icon, "Clear", onClick = { clearable = "" }) },
+                    trailing = { McTextFieldIconButton(missingIcon, "Clear", onClick = { clearable = "" }) },
                 )
                 McTextField("Disabled", {}, Modifier.width(240.dp), enabled = false)
             }
@@ -108,6 +110,16 @@ internal fun McGallery(modifier: Modifier = Modifier) {
                 val releases = listOf("6.0.1 · 1.21.1", "5.4.0 · 1.20.1", "4.9.2 · 1.19.2")
                 var selected by remember { mutableStateOf(releases.first()) }
                 McDropdown(releases, selected, { selected = it }, { it }, Modifier.width(240.dp))
+            }
+
+            Section("McNavigationRail") {
+                McNavigationRail(
+                    navigationItems,
+                    tab,
+                    { tab = it },
+                    windowInsets = WindowInsets(0),
+                    modifier = Modifier.height(160.dp),
+                )
             }
 
             Section("McTabs") {
@@ -133,14 +145,7 @@ internal fun McGallery(modifier: Modifier = Modifier) {
             }
         }
 
-        var tab by remember { mutableIntStateOf(0) }
-        val missingTexture = McTheme.skin.missingTexture
-        val icon = remember(missingTexture) { BitmapPainter(missingTexture, filterQuality = FilterQuality.None) }
-        McBottomBar(
-            items = listOf(McBottomBarItem("Items", icon), McBottomBarItem("Settings", icon)),
-            selectedIndex = tab,
-            onSelect = { tab = it },
-        )
+        McNavigationBar(navigationItems, tab, { tab = it })
     }
 }
 

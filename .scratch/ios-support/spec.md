@@ -80,7 +80,7 @@ The iOS wrapper only has to keep compiling (`shared/src/iosMain/.../MainViewCont
 
 - App Store release: bundle ID, team ID, signing, icon, listing, privacy manifest (`RELEASE_PLAN.md`).
 - Universal links (`https://` pairing links). The custom scheme is enough for a QR.
-- iPad-specific layouts and landscape.
+- iPad-specific layouts and landscape (covered later by `.scratch/adaptive-layouts/`).
 
 ## Testing
 

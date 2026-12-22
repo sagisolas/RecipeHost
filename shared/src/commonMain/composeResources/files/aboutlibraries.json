@@ -38,9 +38,9 @@
         },
         {
             "uniqueId": "androidx.annotation:annotation-experimental",
-            "artifactVersion": "1.4.1",
+            "artifactVersion": "1.5.1",
             "name": "Experimental annotation",
-            "website": "https://developer.android.com/jetpack/androidx/releases/annotation#1.4.1",
+            "website": "https://developer.android.com/jetpack/androidx/releases/annotation#1.5.1",
             "licenses": [
                 "Apache-2.0"
             ]
@@ -122,6 +122,15 @@
             "artifactVersion": "1.12.1",
             "name": "Compose Layouts",
             "website": "https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.12.1",
+            "licenses": [
+                "Apache-2.0"
+            ]
+        },
+        {
+            "uniqueId": "androidx.compose.material3.adaptive:adaptive",
+            "artifactVersion": "1.3.0",
+            "name": "Material Adaptive",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-material3-adaptive#1.3.0",
             "licenses": [
                 "Apache-2.0"
             ]
@@ -965,6 +974,15 @@
             ]
         },
         {
+            "uniqueId": "org.jetbrains.androidx.window:window-core",
+            "artifactVersion": "1.5.0",
+            "name": "WindowManager Core",
+            "website": "https://github.com/JetBrains/compose-jb",
+            "licenses": [
+                "Apache-2.0"
+            ]
+        },
+        {
             "uniqueId": "org.jetbrains.compose.animation:animation",
             "artifactVersion": "1.12.2",
             "name": "Compose Animation",
@@ -1022,6 +1040,15 @@
             "uniqueId": "org.jetbrains.compose.foundation:foundation-layout",
             "artifactVersion": "1.12.2",
             "name": "Compose Layouts",
+            "website": "https://github.com/JetBrains/compose-multiplatform",
+            "licenses": [
+                "Apache-2.0"
+            ]
+        },
+        {
+            "uniqueId": "org.jetbrains.compose.material3.adaptive:adaptive",
+            "artifactVersion": "1.3.0",
+            "name": "Material Adaptive",
             "website": "https://github.com/JetBrains/compose-multiplatform",
             "licenses": [
                 "Apache-2.0"

@@ -140,7 +140,7 @@ The app is portrait-only on phones in v1. UI strings are English and go through 
 - The iOS wrapper. It only has to keep compiling with the shared module.
 - Captured recipe layouts (planned separately in `.scratch/recipe-layouts/`).
 - Craft trees down to raw materials. Later, these can be built on the Recipes(item) query against the `Version selection`.
-- Landscape and tablet layouts.
+- Landscape and tablet layouts (covered later by `.scratch/adaptive-layouts/`).
 - Deleting individual Mod releases or Instances.
 - A "browse as Instance" filter.
 - Icon variants (NBT, enchantment).

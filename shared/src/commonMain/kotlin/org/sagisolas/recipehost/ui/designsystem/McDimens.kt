@@ -46,6 +46,9 @@ internal object McDimens {
      * edge padding. Content stays this far in, and a touch anywhere in it goes to the scrollbar.
      */
     val ScrollbarGutter = ScrollbarGap + ScrollbarWidth + ListEdgePadding
-    val BottomBarHeight = 64.dp
-    val BottomBarIconSize = 24.dp
+
+    /** Height of a navigation bar, and of each item in a rail. */
+    val NavigationItemHeight = 64.dp
+    val NavigationRailMinWidth = 80.dp
+    val NavigationIconSize = 24.dp
 }

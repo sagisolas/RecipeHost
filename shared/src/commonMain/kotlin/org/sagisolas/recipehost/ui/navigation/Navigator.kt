@@ -22,18 +22,18 @@ import kotlinx.serialization.modules.polymorphic
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
-/** What fills the window: a full-screen route, or the bottom-navigation [Root]. */
+/** What fills the window: a full-screen route, or the tabs' [Root]. */
 @Serializable
 internal sealed interface Route {
     @Serializable data object Welcome : Route
 
     @Serializable data object ScanProgress : Route
 
-    /** The tabs, each showing the top of its own stack above the bottom bar. */
+    /** The tabs, each showing the top of its own stack beside the navigation bar or rail. */
     @Serializable data object Root : Route
 }
 
-/** A screen inside a bottom-navigation tab. */
+/** A screen inside a tab. */
 @Serializable
 internal sealed interface Screen {
     @Serializable data object Grid : Screen
@@ -68,8 +68,8 @@ internal data class StackEntry(
 }
 
 /**
- * The bottom-navigation tabs, in bar order. A new tab is a new entry with its first screen, plus
- * its bar item in `RootScaffold`.
+ * The tabs, in navigation order. A new tab is a new entry with its first screen, plus
+ * its navigation item in `RootScaffold`.
  */
 @Serializable
 internal enum class Tab(
@@ -123,7 +123,7 @@ internal fun rememberNavigator(
 
 /**
  * Navigation over state that Navigation 3 owns: one stack per [Tab], of which only the selected
- * tab's is displayed. Back pops within that tab, and at its root leaves the app; the bottom bar
+ * tab's is displayed. Back pops within that tab, and at its root leaves the app; switching tabs
  * is never part of back. `NavDisplay` handles back itself and calls [pop].
  */
 internal class Navigator(
@@ -169,7 +169,7 @@ internal class Navigator(
     }
 
     /**
-     * Leaves the bottom-navigation root for Welcome, discarding every tab's stack: each tab starts
+     * Leaves the tabs' root for Welcome, discarding every tab's stack: each tab starts
      * again from a fresh root entry, with no saved state, when the root comes back.
      */
     fun showWelcome() {
@@ -182,7 +182,7 @@ internal class Navigator(
         }
     }
 
-    /** Leaves a full-screen route for the bottom-navigation root, on [tab]. */
+    /** Leaves a full-screen route for the tabs' root, on [tab]. */
     fun showRoot(tab: Tab) {
         route = Route.Root
         selectedTab = tab

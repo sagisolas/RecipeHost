@@ -54,9 +54,9 @@ internal data class McSkin(
     /** A list scrollbar's track and thumb, drawn by [mcVerticalScrollbar]. */
     val scrollerTrack: McTexture,
     val scrollerThumb: McTexture,
-    val bottomBar: McTexture,
-    val bottomBarItemSelected: McTexture,
-    val bottomBarItem: McStateTextures,
+    val navigation: McTexture,
+    val navigationItemSelected: McTexture,
+    val navigationItem: McStateTextures,
     /** Drawn tiled (not sliced) behind lists such as an item grid, with [mcTiledBackground]. */
     val listBackground: ImageBitmap,
     /** Shown, unsliced and nearest-neighbour, where an image is missing or can't be decoded. */
@@ -107,9 +107,9 @@ internal fun rememberMcSkin(): McSkin {
         progressFill = texture(Res.drawable.mc_boss_bar_green_progress, border = 1),
         scrollerTrack = texture(Res.drawable.mc_scroller_background, border = 0),
         scrollerThumb = texture(Res.drawable.mc_scroller, border = 1),
-        bottomBar = texture(Res.drawable.mc_bottom_bar, border = 1),
-        bottomBarItemSelected = texture(Res.drawable.mc_bottom_bar_item_selected, border = 1),
-        bottomBarItem =
+        navigation = texture(Res.drawable.mc_bottom_bar, border = 1),
+        navigationItemSelected = texture(Res.drawable.mc_bottom_bar_item_selected, border = 1),
+        navigationItem =
             McStateTextures(
                 normal = null,
                 pressed = texture(Res.drawable.mc_bottom_bar_item_pressed, border = 0),
