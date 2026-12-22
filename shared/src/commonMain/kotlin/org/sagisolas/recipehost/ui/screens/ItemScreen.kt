@@ -13,16 +13,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.window.core.layout.WindowSizeClass
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.sagisolas.recipehost.presentation.ItemTab
+import org.sagisolas.recipehost.presentation.ItemUiState
 import org.sagisolas.recipehost.presentation.ItemViewModel
 import org.sagisolas.recipehost.presentation.RecipeSectionUi
 import org.sagisolas.recipehost.presentation.StackUi
@@ -35,6 +40,9 @@ import org.sagisolas.recipehost.shared.generated.resources.item_no_recipes
 import org.sagisolas.recipehost.shared.generated.resources.item_tab_recipes
 import org.sagisolas.recipehost.shared.generated.resources.item_tab_uses
 import org.sagisolas.recipehost.shared.generated.resources.item_unbookmark
+import org.sagisolas.recipehost.ui.AppTheme
+import org.sagisolas.recipehost.ui.SampleRecipeLayouts
+import org.sagisolas.recipehost.ui.WindowSizePreviews
 import org.sagisolas.recipehost.ui.designsystem.McHeader
 import org.sagisolas.recipehost.ui.designsystem.McIconButton
 import org.sagisolas.recipehost.ui.designsystem.McPager
@@ -50,11 +58,14 @@ import org.sagisolas.recipehost.ui.navigation.Navigator
 import org.sagisolas.recipehost.ui.navigation.Screen
 import org.sagisolas.recipehost.ui.recipe.RecipeLayout
 import org.sagisolas.recipehost.ui.recipe.RecipeVariantDropdown
+import org.sagisolas.recipehost.ui.rememberSampleIconAtlases
+import org.sagisolas.recipehost.ui.rememberSampleLayoutImages
 import org.sagisolas.recipehost.ui.tabScreenInsetsPadding
 
 /**
- * An Item, pushed onto the current tab's stack: its Icon, name and id on top, then its Recipes
- * and Uses tabs, each a list of one section per recipe type. Tapping a stack opens its Item.
+ * An Item, pushed onto the current tab's stack: its Icon, name and id on top, then its Recipes and
+ * Uses, side by side in a wide window and as tabs otherwise. Each is a list of one section per
+ * recipe type. Tapping a stack opens its Item.
  */
 @Composable
 internal fun ItemScreen(
@@ -65,49 +76,95 @@ internal fun ItemScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val open = { itemId: String -> navigator.push(Screen.Item(itemId)) }
-    Column(modifier.fillMaxSize().mcBackground(McTheme.skin.screen).tabScreenInsetsPadding()) {
-        // Until the first state arrives the header's Item isn't resolved yet; it would flash as unknown.
-        Header(state.header, atlases, onBack = navigator::pop)
-        McTabs(
-            tabs = listOf(stringResource(Res.string.item_tab_recipes), stringResource(Res.string.item_tab_uses)),
-            selectedIndex = state.tab.ordinal,
-            onSelect = { viewModel.selectTab(ItemTab.entries[it]) },
+    ItemContent(state, atlases, onSelectTab = viewModel::selectTab, onBack = navigator::pop, modifier) { tab, section ->
+        RecipeSection(
+            section,
+            atlases,
+            layoutImages,
+            onPrevious = { viewModel.previous(tab, section.typeId) },
+            onNext = { viewModel.next(tab, section.typeId) },
+            onToggleBookmark = { viewModel.toggleBookmark(tab, section.typeId) },
+            onSelectVariant = { viewModel.selectVariant(tab, section.typeId, it) },
+            onOpen = { navigator.push(Screen.Item(it)) },
         )
-        when {
-            state.header == null -> {
-                Unit
-            }
+    }
+}
 
-            state.sections.isEmpty() -> {
-                McText(
-                    stringResource(Res.string.item_no_recipes),
-                    Modifier.fillMaxWidth().padding(16.dp),
-                    color = McTheme.colors.textOnDark,
-                )
-            }
-
-            else -> {
-                LazyColumn(
-                    Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = PaddingValues(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    items(state.sections, key = { it.typeId }) { section ->
-                        RecipeSection(
-                            section,
-                            atlases,
-                            layoutImages,
-                            onPrevious = { viewModel.previous(section.typeId) },
-                            onNext = { viewModel.next(section.typeId) },
-                            onToggleBookmark = { viewModel.toggleBookmark(section.typeId) },
-                            onSelectVariant = { viewModel.selectVariant(section.typeId, it) },
-                            onOpen = open,
+@Composable
+private fun ItemContent(
+    state: ItemUiState,
+    atlases: IconAtlasCache,
+    onSelectTab: (ItemTab) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    section: @Composable (ItemTab, RecipeSectionUi) -> Unit,
+) {
+    // Kept out here, so each side stays where it was when the tab or the window's size changes.
+    val listStates = ItemTab.entries.associateWith { rememberLazyListState() }
+    val sideBySide =
+        currentWindowAdaptiveInfoV2()
+            .windowSizeClass
+            .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
+    Column(modifier.fillMaxSize().mcBackground(McTheme.skin.screen).tabScreenInsetsPadding()) {
+        Header(state.header, atlases, onBack)
+        if (!sideBySide) {
+            McTabs(
+                tabs = ItemTab.entries.map { titleOf(it) },
+                selectedIndex = state.tab.ordinal,
+                onSelect = { onSelectTab(ItemTab.entries[it]) },
+            )
+        }
+        Row(Modifier.weight(1f)) {
+            val shown = if (sideBySide) ItemTab.entries else listOf(state.tab)
+            shown.forEach { tab ->
+                Column(Modifier.weight(1f)) {
+                    if (sideBySide) {
+                        McText(
+                            titleOf(tab),
+                            Modifier.padding(horizontal = 8.dp),
+                            color = McTheme.colors.textOnDark,
+                            style = McTheme.typography.title,
                         )
                     }
+                    SectionList(state.sections(tab), listStates.getValue(tab)) { section(tab, it) }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun titleOf(tab: ItemTab): String =
+    stringResource(
+        when (tab) {
+            ItemTab.Recipes -> Res.string.item_tab_recipes
+            ItemTab.Uses -> Res.string.item_tab_uses
+        },
+    )
+
+/** One side's [sections], a hint when there are none, or nothing while they load. */
+@Composable
+private fun SectionList(
+    sections: List<RecipeSectionUi>?,
+    listState: LazyListState,
+    section: @Composable (RecipeSectionUi) -> Unit,
+) {
+    if (sections == null) return
+    if (sections.isEmpty()) {
+        McText(
+            stringResource(Res.string.item_no_recipes),
+            Modifier.fillMaxWidth().padding(16.dp),
+            color = McTheme.colors.textOnDark,
+        )
+        return
+    }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        state = listState,
+        contentPadding = PaddingValues(8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        items(sections, key = { it.typeId }) { section(it) }
     }
 }
 
@@ -189,4 +246,25 @@ private fun BookmarkButton(
     val icon = if (bookmarked) Res.drawable.ic_bookmark_filled else Res.drawable.ic_bookmark
     val label = if (bookmarked) Res.string.item_unbookmark else Res.string.item_bookmark
     McIconButton(painterResource(icon), stringResource(label), onToggle)
+}
+
+@WindowSizePreviews
+@Composable
+private fun ItemPreview() {
+    val sections =
+        SampleRecipeLayouts.mapIndexed { i, layout ->
+            RecipeSectionUi("sample:type_$i", "Recipe type $i", 0, 12, "sample:$i", emptyList(), 0, layout)
+        }
+    val atlases = rememberSampleIconAtlases()
+    val layoutImages = rememberSampleLayoutImages()
+    AppTheme {
+        ItemContent(
+            ItemUiState(StackUi("sample:item", 1, null), recipes = sections.take(3), uses = sections.reversed()),
+            atlases,
+            onSelectTab = {},
+            onBack = {},
+        ) { _, section ->
+            RecipeSection(section, atlases, layoutImages, {}, {}, {}, {}, {})
+        }
+    }
 }

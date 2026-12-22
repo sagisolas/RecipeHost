@@ -13,7 +13,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -24,15 +28,27 @@ import org.sagisolas.recipehost.domain.recipes.RecipeDirection
 import org.sagisolas.recipehost.domain.recipes.RecipeGroup
 import org.sagisolas.recipehost.domain.recipes.RecipeVariant
 
-/** What the Item screen shows: the Item in its [header], and the [tab]'s sections. */
+/**
+ * What the Item screen shows: the Item in its [header], and the sections of its [recipes] and [uses].
+ * Both are always here; [tab] says which one shows when there is room for only one.
+ */
 internal data class ItemUiState(
-    /** `null` until the tab's recipes first arrive **/
-    val header: StackUi?,
+    /** `null` until the Item is looked up. */
+    val header: StackUi? = null,
     val tab: ItemTab = ItemTab.Recipes,
-    val sections: List<RecipeSectionUi> = emptyList(),
-)
+    /** `null` until they first arrive. */
+    val recipes: List<RecipeSectionUi>? = null,
+    /** `null` until they first arrive. */
+    val uses: List<RecipeSectionUi>? = null,
+) {
+    fun sections(tab: ItemTab): List<RecipeSectionUi>? =
+        when (tab) {
+            ItemTab.Recipes -> recipes
+            ItemTab.Uses -> uses
+        }
+}
 
-/** The Item screen's tabs, in tab order. */
+/** The Item screen's two sides, in tab order. */
 internal enum class ItemTab { Recipes, Uses }
 
 /**
@@ -66,91 +82,117 @@ internal class ItemViewModel(
     private val tab = MutableStateFlow(ItemTab.Recipes)
 
     /**
-     * Where each section is, by tab and type id; a missing one is at its first recipe's newest
-     * variant. Each tab keeps its own, so switching tabs and back finds them where they were.
+     * Where each section is, by side and type id; a missing one is at its first recipe's newest
+     * variant. A type can be on both sides, each at its own position.
      */
     private val positions = MutableStateFlow(emptyMap<SectionKey, Position>())
 
-    /** The selected tab with its groups, so a tab switch never pairs one tab with the other's groups. */
-    private val groups: Flow<Pair<ItemTab, List<RecipeGroup>>> =
-        tab.flatMapLatest { tab ->
-            val direction =
-                when (tab) {
-                    ItemTab.Recipes -> RecipeDirection.Recipes
-                    ItemTab.Uses -> RecipeDirection.Uses
-                }
-            itemRecipes(itemId, direction).map { tab to it }
-        }
-
-    private val placed: Flow<Pair<ItemTab, List<PlacedSection>>> =
-        combine(groups, positions) { (tab, groups), positions ->
-            tab to groups.map { placedSection(it, positions[SectionKey(tab, it.typeId)] ?: Position()) }
-        }
+    private val recipes = sectionsOf(ItemTab.Recipes, itemRecipes(itemId, RecipeDirection.Recipes))
 
     /**
-     * The placed sections with their stacks' Items. Both change together: the screen keeps the
-     * previous recipe until the new one's stacks resolve, so they never flash as unresolved.
+     * Loaded only once the recipes are here: the `Catalog` may read on one connection, where an Item
+     * with thousands of uses would hold the recipes back.
      */
-    private val resolved: Flow<Resolved> =
-        placed.flatMapLatest { (tab, sections) ->
-            resolveItems(sections.flatMap { it.variant.display.itemIds }.distinct(), resolveStacks).map {
-                Resolved(tab, sections, it)
-            }
-        }
-
-    /** The screen's one clock; it runs only while the screen collects [state]. */
-    private val ticks: Flow<Int> = alternativeTicks()
+    private val uses =
+        sectionsOf(
+            ItemTab.Uses,
+            flow {
+                recipes.first { it != null }
+                emitAll(itemRecipes(itemId, RecipeDirection.Uses))
+            },
+        )
 
     private val header: Flow<StackUi> =
         resolveStacks(listOf(itemId)).map {
             StackUi(itemId, count = 1, item = it[itemId]?.let(::itemOf))
         }
 
-    val state: StateFlow<ItemUiState> =
-        combine(header, resolved, bookmarkedIds, ticks) { header, resolved, bookmarked, tick ->
+    private val content: Flow<ItemUiState> =
+        combine(header, recipes, uses, bookmarkedIds, alternativeTicks()) { header, recipes, uses, bookmarked, tick ->
             ItemUiState(
-                header,
-                resolved.tab,
-                resolved.sections.map { sectionOf(it, resolved.items, tick, it.recipe.recipeId in bookmarked) },
+                header = header,
+                recipes = recipes?.shownAt(tick, bookmarked),
+                uses = uses?.shownAt(tick, bookmarked),
             )
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ItemUiState(null))
+        }
+
+    val state: StateFlow<ItemUiState> =
+        combine(content, tab) { content, tab -> content.copy(tab = tab) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ItemUiState())
 
     fun selectTab(tab: ItemTab) {
         this.tab.value = tab
     }
 
     /** Pages [typeId]'s section forward, stopping at its last recipe; it shows its newest variant. */
-    fun next(typeId: String) = page(typeId, +1)
+    fun next(
+        tab: ItemTab,
+        typeId: String,
+    ) = page(tab, typeId, +1)
 
     /** Pages [typeId]'s section back, stopping at its first recipe; it shows its newest variant. */
-    fun previous(typeId: String) = page(typeId, -1)
+    fun previous(
+        tab: ItemTab,
+        typeId: String,
+    ) = page(tab, typeId, -1)
 
     /** Shows variant [index] of the recipe [typeId]'s section is at. */
     fun selectVariant(
+        tab: ItemTab,
         typeId: String,
         index: Int,
     ) {
-        val key = SectionKey(tab.value, typeId)
+        val key = SectionKey(tab, typeId)
         positions.update { it + (key to (it[key] ?: Position()).copy(variant = index)) }
     }
 
     /** Bookmarks the recipe [typeId]'s section shows, or removes its bookmark if it has one. */
-    fun toggleBookmark(typeId: String) {
-        val section = state.value.sections.firstOrNull { it.typeId == typeId } ?: return
+    fun toggleBookmark(
+        tab: ItemTab,
+        typeId: String,
+    ) {
+        val section = shownSection(tab, typeId) ?: return
         viewModelScope.launch { toggleRecipeBookmark(section.recipeId) }
     }
 
     private fun page(
+        tab: ItemTab,
         typeId: String,
         by: Int,
     ) {
-        val section = state.value.sections.firstOrNull { it.typeId == typeId } ?: return
-        val key = SectionKey(tab.value, typeId)
+        val section = shownSection(tab, typeId) ?: return
+        val key = SectionKey(tab, typeId)
         positions.update { it + (key to Position(page = (section.index + by).coerceIn(0, section.count - 1))) }
+    }
+
+    private fun shownSection(
+        tab: ItemTab,
+        typeId: String,
+    ): RecipeSectionUi? = state.value.sections(tab)?.firstOrNull { it.typeId == typeId }
+
+    /**
+     * One side's [groups] at their positions, or `null` until they first arrive.
+     *
+     * The sections and their stacks' Items change together: the screen keeps the previous recipe
+     * until the new one's stacks resolve, so they never flash as unresolved.
+     */
+    private fun sectionsOf(
+        tab: ItemTab,
+        groups: Flow<List<RecipeGroup>>,
+    ): StateFlow<ResolvedSections?> {
+        val ownPositions =
+            positions.map { all -> all.filterKeys { it.tab == tab }.mapKeys { it.key.typeId } }.distinctUntilChanged()
+        return combine(groups, ownPositions) { groups, positions ->
+            groups.map { placedSection(it, positions[it.typeId] ?: Position()) }
+        }.flatMapLatest { sections ->
+            resolveItems(sections.flatMap { it.variant.display.itemIds }.distinct(), resolveStacks).map {
+                ResolvedSections(sections, it)
+            }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
     }
 }
 
-/** A section of one tab. */
+/** A section of one side. */
 private data class SectionKey(
     val tab: ItemTab,
     val typeId: String,
@@ -162,12 +204,16 @@ private data class Position(
     val variant: Int = 0,
 )
 
-/** The selected tab's sections at their positions, with the Items of their stacks. */
-private class Resolved(
-    val tab: ItemTab,
+/** One side's sections at their positions, with the Items of their stacks. */
+private class ResolvedSections(
     val sections: List<PlacedSection>,
     val items: Map<String, CatalogItem?>,
-)
+) {
+    fun shownAt(
+        tick: Int,
+        bookmarked: Set<String>,
+    ): List<RecipeSectionUi> = sections.map { sectionOf(it, items, tick, it.recipe.recipeId in bookmarked) }
+}
 
 /** A group at its pager's recipe and that recipe's chosen variant, before its stacks resolve. */
 private class PlacedSection(

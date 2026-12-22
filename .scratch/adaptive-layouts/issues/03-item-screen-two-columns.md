@@ -1,12 +1,12 @@
 # Item screen: Recipes and Uses side by side
 
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 02
 Spec: ../spec.md
 
 ## What
 
-- `ItemViewModel` loads both directions at once. `ItemUiState` holds both section lists and the selected tab.
+- `ItemViewModel` loads both directions at once. `ItemUiState` holds both section lists and the selected tab. Uses load once Recipes have arrived (each side is `null` until then), so a long list of Uses doesn't hold back Recipes.
 - Paging, variant and bookmark actions take the `ItemTab` they act on, because both sides can be on screen and share type ids.
 - `selectTab` only changes which side the tabs show; it no longer starts a load.
 - Keep today's rule that a section never flashes with unresolved stacks, and keep one clock for cycling alternatives.
