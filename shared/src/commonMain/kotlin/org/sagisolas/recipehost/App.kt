@@ -28,6 +28,7 @@ import org.sagisolas.recipehost.ui.navigation.rememberNavigator
 import org.sagisolas.recipehost.ui.screens.BookmarksScreen
 import org.sagisolas.recipehost.ui.screens.ItemGridScreen
 import org.sagisolas.recipehost.ui.screens.ItemScreen
+import org.sagisolas.recipehost.ui.screens.LicensesScreen
 import org.sagisolas.recipehost.ui.screens.ModListScreen
 import org.sagisolas.recipehost.ui.screens.ModVersionsScreen
 import org.sagisolas.recipehost.ui.screens.ScanProgressScreen
@@ -126,11 +127,16 @@ private fun TabScreen(
                 viewModel { graph.settingsViewModel() },
                 onCleared = navigator::showWelcome,
                 onOpenModVersions = { navigator.push(Screen.ModVersions) },
+                onOpenLicenses = { navigator.push(Screen.Licenses) },
             )
         }
 
         Screen.ModVersions -> {
             ModVersionsScreen(viewModel { graph.modVersionsViewModel() }, navigator)
+        }
+
+        Screen.Licenses -> {
+            LicensesScreen(viewModel { graph.licensesViewModel() }, navigator)
         }
     }
 }

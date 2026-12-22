@@ -13,6 +13,8 @@ Kotlin Multiplatform project (Android + iOS + shared).
   - constants.
 - The same rule applies to the mobile app (`:shared`): services, repositories, use cases and ViewModels receive collaborators through the constructor, and `AppGraph` (built by each platform's `createAppGraph` in `:shared`, called by the Android/iOS wrapper) is the composition root.
 
+- After changing `:shared` dependencies, run `./gradlew :shared:exportLibraryDefinitions` and commit the result: it's the list on the app's Licenses screen. It sees only `:shared`'s dependencies, so declare the app's libraries there, not in `:androidApp`.
+
 ## Code style
 - Formatting is automatic: Spotless with ktlint (Kotlin, `*.gradle.kts`) and palantir-java-format (Java), configured in the root `build.gradle.kts` and `.editorconfig`. Run `./gradlew spotlessApply` before committing; `./gradlew spotlessCheck` verifies. Lines are at most 120 columns; where ktlint can't wrap a line itself, wrap it by hand.
 - Per clone, enable the pre-commit hook and blame skipping: `git config core.hooksPath .githooks` and `git config blame.ignoreRevsFile .git-blame-ignore-revs`.

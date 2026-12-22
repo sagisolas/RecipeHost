@@ -1,3 +1,5 @@
+import com.mikepenz.aboutlibraries.plugin.DuplicateMode
+import com.mikepenz.aboutlibraries.plugin.DuplicateRule
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.sagisolas.recipehost.gradle.buildNumber
 
@@ -10,6 +12,7 @@ plugins {
     alias(libs.plugins.wire)
     alias(libs.plugins.sqldelight)
     alias(libs.plugins.buildconfig)
+    alias(libs.plugins.aboutLibraries)
 }
 
 // Mod download pages from gradle.properties, linked from the Welcome screen, and the app's info.
@@ -27,6 +30,29 @@ buildConfig {
         buildConfigField("AUTHOR_EMAIL", providers.gradleProperty("author_email"))
         buildConfigField("SOURCE_URL", providers.gradleProperty("source_url"))
         buildConfigField("PRIVACY_POLICY_BASE_URL", providers.gradleProperty("privacy_policy_base_url"))
+    }
+}
+
+// The libraries on the Licenses screen. The file is committed, so builds don't fetch license texts: run
+// `./gradlew :shared:exportLibraryDefinitions` after changing dependencies. It sees only this module's
+// dependencies; aboutlibraries/ adds what it can't detect, such as the font.
+aboutLibraries {
+    collect {
+        configPath = file("aboutlibraries")
+    }
+    export {
+        outputFile = file("src/commonMain/composeResources/files/aboutlibraries.json")
+        excludeFields.addAll("developers", "organization", "funding", "scm", "description")
+        prettyPrint = true
+    }
+    library {
+        duplicationMode = DuplicateMode.MERGE
+        duplicationRule = DuplicateRule.SIMPLE
+        mergePlatformArtifacts = true
+        // Its detected MIT text is a template without the copyright line; aboutlibraries/ has the real one.
+        exclusionPatterns.add("org\\.slf4j:slf4j-api".toPattern())
+        // Google's proprietary libraries, which the code scanner pulls in.
+        exclusionPatterns.add("com\\.google\\.(android\\.gms|android\\.odml|mlkit):.*".toPattern())
     }
 }
 
@@ -119,6 +145,7 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
         }
         commonMain.dependencies {
+            implementation(libs.aboutlibraries.core)
             implementation(libs.wire.runtime)
             implementation(libs.ktor.http)
             implementation(libs.ktor.network)
@@ -144,6 +171,8 @@ kotlin {
         }
         getByName("androidHostTest").dependencies {
             implementation(libs.sqldelight.sqliteDriver)
+            // AboutLibraries parses with Android's org.json, which is only stubs in host tests.
+            implementation(libs.json)
         }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.androidx.testRunner)

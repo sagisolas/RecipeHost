@@ -44,6 +44,7 @@ import org.sagisolas.recipehost.shared.generated.resources.settings_clear
 import org.sagisolas.recipehost.shared.generated.resources.settings_clear_catalog
 import org.sagisolas.recipehost.shared.generated.resources.settings_clear_confirm
 import org.sagisolas.recipehost.shared.generated.resources.settings_items
+import org.sagisolas.recipehost.shared.generated.resources.settings_licenses
 import org.sagisolas.recipehost.shared.generated.resources.settings_mod_versions
 import org.sagisolas.recipehost.shared.generated.resources.settings_mods
 import org.sagisolas.recipehost.shared.generated.resources.settings_mods_section
@@ -68,7 +69,7 @@ import org.sagisolas.recipehost.ui.tabScreenInsetsPadding
 /**
  * The Settings tab's root: the "Mods" section, whose Open calls [onOpenModVersions], and the
  * "Catalog" section with its counts and "Clear Catalog", which asks for confirmation first, and the
- * app's info at the bottom.
+ * app's info at the bottom, whose licenses link calls [onOpenLicenses].
  * Calls [onCleared] once the `Catalog` is empty.
  */
 @Composable
@@ -76,6 +77,7 @@ internal fun SettingsScreen(
     viewModel: SettingsViewModel,
     onCleared: () -> Unit,
     onOpenModVersions: () -> Unit,
+    onOpenLicenses: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -93,7 +95,7 @@ internal fun SettingsScreen(
         ModsSection(onOpenModVersions)
         CatalogSection(state.counts, state.clearEnabled, onClear = viewModel::requestClear)
         Spacer(Modifier.weight(1f))
-        AppInfoFooter()
+        AppInfoFooter(onOpenLicenses)
     }
     if (state.confirming) {
         ClearCatalogDialog(onConfirm = viewModel::confirmClear, onCancel = viewModel::cancelClear)
@@ -142,11 +144,11 @@ private fun CatalogSection(
 }
 
 /**
- * The app's author with a mailto: link to their email, its version and links to its source code
- * and privacy policy, in muted text.
+ * The app's author with a mailto: link to their email, its version and links to its source code,
+ * privacy policy and open source licenses, in muted text.
  */
 @Composable
-private fun AppInfoFooter() {
+private fun AppInfoFooter(onOpenLicenses: () -> Unit) {
     val style = McTheme.typography.small
     val color = McTheme.colors.textOnDarkMuted
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -164,6 +166,7 @@ private fun AppInfoFooter() {
             stringResource(Res.string.settings_privacy_policy),
             privacyPolicyUrl(stringResource(Res.string.privacy_policy_lang)),
         )
+        FooterLink(stringResource(Res.string.settings_licenses), onOpenLicenses)
     }
 }
 
@@ -177,9 +180,18 @@ private fun FooterLink(
     uri: String,
 ) {
     val uriHandler = LocalUriHandler.current
+    FooterLink(text, onClick = { uriHandler.openUri(uri) })
+}
+
+/** Underlined muted [text] that calls [onClick]. */
+@Composable
+private fun FooterLink(
+    text: String,
+    onClick: () -> Unit,
+) {
     McText(
         text,
-        modifier = Modifier.clickable { uriHandler.openUri(uri) },
+        modifier = Modifier.clickable(onClick = onClick),
         color = McTheme.colors.textOnDarkMuted,
         style = McTheme.typography.small.copy(textDecoration = TextDecoration.Underline),
     )
