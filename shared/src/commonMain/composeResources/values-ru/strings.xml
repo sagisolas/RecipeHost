@@ -62,6 +62,7 @@
     <string name="settings_author">Автор: %1$s</string>
     <string name="settings_version">Версия: %1$s</string>
     <string name="settings_source_code">Исходный код</string>
+    <string name="settings_privacy_policy">Политика конфиденциальности</string>
 
     <string name="recipe_inputs_unknown">Ингридиеты неизвестны</string>
 

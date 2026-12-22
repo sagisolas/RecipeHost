@@ -26,6 +26,7 @@ buildConfig {
         buildConfigField("AUTHOR", providers.gradleProperty("author"))
         buildConfigField("AUTHOR_EMAIL", providers.gradleProperty("author_email"))
         buildConfigField("SOURCE_URL", providers.gradleProperty("source_url"))
+        buildConfigField("PRIVACY_POLICY_BASE_URL", providers.gradleProperty("privacy_policy_base_url"))
     }
 }
 

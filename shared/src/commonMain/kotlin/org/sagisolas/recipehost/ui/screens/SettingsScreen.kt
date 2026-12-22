@@ -29,12 +29,14 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.sagisolas.recipehost.AppInfo
 import org.sagisolas.recipehost.domain.catalog.CatalogCounts
+import org.sagisolas.recipehost.platform.POLICY_PLATFORM
 import org.sagisolas.recipehost.presentation.ByteSize
 import org.sagisolas.recipehost.presentation.ByteUnit
 import org.sagisolas.recipehost.presentation.SettingsViewModel
 import org.sagisolas.recipehost.presentation.byteSizeOf
 import org.sagisolas.recipehost.shared.generated.resources.Res
 import org.sagisolas.recipehost.shared.generated.resources.cancel
+import org.sagisolas.recipehost.shared.generated.resources.privacy_policy_lang
 import org.sagisolas.recipehost.shared.generated.resources.settings_author
 import org.sagisolas.recipehost.shared.generated.resources.settings_author_email
 import org.sagisolas.recipehost.shared.generated.resources.settings_catalog
@@ -46,6 +48,7 @@ import org.sagisolas.recipehost.shared.generated.resources.settings_mod_versions
 import org.sagisolas.recipehost.shared.generated.resources.settings_mods
 import org.sagisolas.recipehost.shared.generated.resources.settings_mods_section
 import org.sagisolas.recipehost.shared.generated.resources.settings_open
+import org.sagisolas.recipehost.shared.generated.resources.settings_privacy_policy
 import org.sagisolas.recipehost.shared.generated.resources.settings_recipes
 import org.sagisolas.recipehost.shared.generated.resources.settings_source_code
 import org.sagisolas.recipehost.shared.generated.resources.settings_storage_used
@@ -139,8 +142,8 @@ private fun CatalogSection(
 }
 
 /**
- * The app's author with a mailto: link to their email, its version and a link to its source code,
- * in muted text.
+ * The app's author with a mailto: link to their email, its version and links to its source code
+ * and privacy policy, in muted text.
  */
 @Composable
 private fun AppInfoFooter() {
@@ -157,8 +160,15 @@ private fun AppInfoFooter() {
         }
         McText(stringResource(Res.string.settings_version, AppInfo.VERSION), color = color, style = style)
         FooterLink(stringResource(Res.string.settings_source_code), AppInfo.SOURCE_URL)
+        FooterLink(
+            stringResource(Res.string.settings_privacy_policy),
+            privacyPolicyUrl(stringResource(Res.string.privacy_policy_lang)),
+        )
     }
 }
+
+private fun privacyPolicyUrl(lang: String) =
+    "${AppInfo.PRIVACY_POLICY_BASE_URL}privacy_policy_${POLICY_PLATFORM}_$lang.html"
 
 /** Underlined muted [text] that opens [uri]. */
 @Composable

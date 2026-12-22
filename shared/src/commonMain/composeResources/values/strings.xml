@@ -68,6 +68,9 @@
     <string name="settings_author_email">%1$s (%2$s)</string>
     <string name="settings_version">Version: %1$s</string>
     <string name="settings_source_code">Source code</string>
+    <string name="settings_privacy_policy">Privacy policy</string>
+    <!-- Language code of the policy page to open. Override it in a translation once legal/ has that page. -->
+    <string name="privacy_policy_lang">en</string>
 
     <string name="recipe_inputs_unknown">Inputs are unknown</string>
 
