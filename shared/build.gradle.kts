@@ -114,6 +114,8 @@ kotlin {
     sourceSets {
         androidMain.dependencies {
             implementation(libs.sqldelight.androidDriver)
+            implementation(libs.playServices.codeScanner)
+            implementation(libs.androidx.activity)
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.compose.uiTooling)
         }
@@ -122,8 +124,7 @@ kotlin {
             implementation(libs.ktor.http)
             implementation(libs.ktor.network)
             implementation(libs.kotlinx.coroutines.core)
-            // api: AppGraph takes a SqlDriver, built by the wrappers.
-            api(libs.sqldelight.runtime)
+            implementation(libs.sqldelight.runtime)
             implementation(libs.sqldelight.coroutines)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
@@ -153,4 +154,10 @@ kotlin {
 
 dependencies {
     androidRuntimeClasspath(libs.compose.uiTooling)
+
+    constraints {
+        // Play services pull in Fragment 1.0.0, which breaks registerForActivityResult request codes
+        // (RuntimeLocalNetworkAccess). Upgrades the transitive one; adds no new library.
+        "androidMainImplementation"(libs.androidx.fragment)
+    }
 }

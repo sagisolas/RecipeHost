@@ -3,7 +3,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
-package org.sagisolas.recipehost
+package org.sagisolas.recipehost.platform
 
 import android.content.Context
 import android.util.Log
@@ -12,7 +12,6 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlinx.coroutines.suspendCancellableCoroutine
-import org.sagisolas.recipehost.platform.QrScanner
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 

@@ -6,11 +6,11 @@
 package org.sagisolas.recipehost.platform
 
 /**
- * The OS's per-app Local Network permission, supplied by the Android or iOS wrapper. Both gate
- * LAN connections behind it: iOS asks on the app's first LAN connection by itself, Android 17+
- * (`ACCESS_LOCAL_NETWORK`) only when the app [request]s it.
+ * The OS's per-app Local Network permission. Both platforms gate LAN connections behind it: iOS
+ * asks on the app's first LAN connection by itself, Android 17+ (`ACCESS_LOCAL_NETWORK`) only when
+ * the app [request]s it.
  */
-fun interface LocalNetworkAccess {
+internal fun interface LocalNetworkAccess {
     /**
      * True if the OS denies this app connections to [host], so only the permission in Settings
      * helps, not a Wi-Fi fix. The permission is per app; [host] is what the OS checks it against.

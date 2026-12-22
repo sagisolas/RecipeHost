@@ -3,11 +3,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
-package org.sagisolas.recipehost
+package org.sagisolas.recipehost.platform
 
 import android.app.Activity
 import android.view.WindowManager
-import org.sagisolas.recipehost.platform.ScreenWake
 
 /**
  * Keeps the screen on with [activity]'s window flag. The flag only holds while the window is

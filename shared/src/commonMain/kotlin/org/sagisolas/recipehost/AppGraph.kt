@@ -55,11 +55,12 @@ import org.sagisolas.recipehost.ui.navigation.CatalogEmptiness
 import kotlin.time.Clock
 
 /**
- * The composition root: builds every app-scoped instance and wires them together. The Android
- * or iOS wrapper builds one per app process, with its platform's [driver] (whose schema is
- * [CatalogDatabase.Schema]), [qrScanner], [localNetwork] and [screenWake], and passes it to [App].
+ * The composition root: builds every app-scoped instance and wires them together. Each platform's
+ * `createAppGraph` builds it with its own [driver] (whose schema is [CatalogDatabase.Schema]),
+ * [qrScanner], [localNetwork] and [screenWake]; the app wrapper calls that once per app process and
+ * passes the graph to [App].
  */
-class AppGraph(
+class AppGraph internal constructor(
     driver: SqlDriver,
     qrScanner: QrScanner,
     private val localNetwork: LocalNetworkAccess,

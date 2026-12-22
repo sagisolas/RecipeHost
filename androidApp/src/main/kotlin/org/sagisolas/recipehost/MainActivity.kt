@@ -11,8 +11,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.WindowInsetsControllerCompat
-import app.cash.sqldelight.driver.android.AndroidSqliteDriver
-import org.sagisolas.recipehost.data.catalog.CatalogDatabase
 
 /**
  * Builds the [AppGraph] and routes `recipehost://pair` deep links to it. The manifest keeps this
@@ -27,13 +25,7 @@ class MainActivity : ComponentActivity() {
 
         super.onCreate(savedInstanceState)
 
-        graph =
-            AppGraph(
-                driver = AndroidSqliteDriver(CatalogDatabase.Schema, applicationContext, DATABASE_NAME),
-                qrScanner = GmsQrScanner(this),
-                localNetwork = RuntimeLocalNetworkAccess(this),
-                screenWake = WindowScreenWake(this),
-            )
+        graph = createAppGraph(this)
         // A restored activity was already handed this intent before the process died.
         if (savedInstanceState == null) routePairingLink(intent)
 
@@ -53,7 +45,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
-        const val DATABASE_NAME = "catalog.db"
         const val PAIRING_SCHEME = "recipehost"
     }
 }

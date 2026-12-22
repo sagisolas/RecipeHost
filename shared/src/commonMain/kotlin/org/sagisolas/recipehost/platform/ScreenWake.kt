@@ -5,8 +5,8 @@
  */
 package org.sagisolas.recipehost.platform
 
-/** Keeps the device's screen from turning off by itself, supplied by the Android or iOS wrapper. */
-fun interface ScreenWake {
+/** Keeps the device's screen from turning off by itself. */
+internal fun interface ScreenWake {
     /** Keeps the screen on while [on], or lets it turn off again on the OS's timeout. Call from the main thread. */
     fun keepOn(on: Boolean)
 }

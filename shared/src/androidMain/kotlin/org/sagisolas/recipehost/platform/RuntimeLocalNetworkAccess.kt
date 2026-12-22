@@ -3,7 +3,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
-package org.sagisolas.recipehost
+package org.sagisolas.recipehost.platform
 
 import android.Manifest
 import android.content.Intent
@@ -20,7 +20,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.sagisolas.recipehost.platform.LocalNetworkAccess
 
 /**
  * [LocalNetworkAccess] on Android 17's `ACCESS_LOCAL_NETWORK` runtime permission. Without it, an

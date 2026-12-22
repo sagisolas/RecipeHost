@@ -96,7 +96,7 @@ Everything that touches a specific loader goes through a small `Platform` abstra
 - `presentation` contains ViewModels, each exposing a single immutable UI state;
 - `ui` contains the Compose screens and a Minecraft-styled design system.
 
-`AppGraph` wires everything together and is created by the Android and iOS wrappers. Each scan is merged into the catalog keyed by mod release, so data from several instances and modpacks lives side by side and browsing works entirely offline.
+`AppGraph` wires everything together and is created by each platform's `createAppGraph`, which the Android and iOS wrappers call. Each scan is merged into the catalog keyed by mod release, so data from several instances and modpacks lives side by side and browsing works entirely offline.
 
 The reasoning behind the bigger decisions is recorded in [`docs/adr`](docs/adr).
 

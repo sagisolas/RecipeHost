@@ -11,7 +11,7 @@ Kotlin Multiplatform project (Android + iOS + shared).
   - `@ExpectPlatform` methods on `Platform`;
   - loader entrypoints and the static sinks a mixin needs (`*Dispatcher`), because mixins can't receive injected instances;
   - constants.
-- The same rule applies to the mobile app (`:shared`): services, repositories, use cases and ViewModels receive collaborators through the constructor, and `AppGraph` (built by the Android/iOS wrapper) is the composition root.
+- The same rule applies to the mobile app (`:shared`): services, repositories, use cases and ViewModels receive collaborators through the constructor, and `AppGraph` (built by each platform's `createAppGraph` in `:shared`, called by the Android/iOS wrapper) is the composition root.
 
 ## Code style
 - Formatting is automatic: Spotless with ktlint (Kotlin, `*.gradle.kts`) and palantir-java-format (Java), configured in the root `build.gradle.kts` and `.editorconfig`. Run `./gradlew spotlessApply` before committing; `./gradlew spotlessCheck` verifies. Lines are at most 120 columns; where ktlint can't wrap a line itself, wrap it by hand.

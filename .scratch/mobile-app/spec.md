@@ -11,7 +11,7 @@ The companion mod can stream a real `Snapshot`, but there is no mobile app to re
 
 ## Solution
 
-- **Shared code.** A Compose Multiplatform app in `:shared` holds all logic and UI. `androidApp` and `iosApp` are thin wrappers. Only Android ships in v1. Nothing in `commonMain` may use `java.*` or Android APIs. Platform capabilities (QR scanning, the database driver) come in through interfaces that the wrapper supplies.
+- **Shared code.** A Compose Multiplatform app in `:shared` holds all logic and UI. `androidApp` and `iosApp` are thin wrappers. Only Android ships in v1. Nothing in `commonMain` may use `java.*` or Android APIs. Platform capabilities (QR scanning, the database driver) come in through interfaces that `:shared`'s platform source sets implement.
 - **Entry point.** The user scans the QR code shown by the companion mod. They can use the in-app button (the GMS code scanner) or the system camera, which opens the `recipehost://pair` deep link. The app connects and receives the `Snapshot`. Items and Recipes are committed to the `Catalog` in one transaction. The app then opens the item grid while Icons keep arriving in the background.
 - **Main screen.** An item grid with search and an `@modid` filter. A **Mods** button opens the mod list, where tapping a mod filters the grid and a dropdown picks that mod's `Mod release`. Tapping an Item opens its **Recipes** and **Uses** tabs.
 - **UI.** A custom design system built from GUI textures that the user supplies and the Monocraft font. There is no Material dependency.
@@ -42,7 +42,7 @@ ADR 0011 needs these protocol changes:
 - **`domain`**: use cases where they add something, for example the `Version selection` rules, resolving recipe variants across `Instance`s, and grid filtering. Thin pass-throughs are skipped.
 - **`presentation`**: one ViewModel per screen (`org.jetbrains.androidx.lifecycle`), exposing `StateFlow<UiState>`.
 - **`ui`**: screens, plus `ui/designsystem` for the generic components and `ui/item` for item rendering (`ItemIcon`).
-- **Wiring.** `AppGraph` is the composition root. The platform wrapper constructs it, passing a `SqlDriver` and a `QrScanner`. The CLAUDE.md rule applies here too: services are instances that receive their collaborators through the constructor, and nothing is static except pure functions and constants.
+- **Wiring.** `AppGraph` is the composition root. Each platform's `createAppGraph` constructs it, passing a `SqlDriver` and the platform implementations (`QrScanner` and others); the wrapper calls it. The CLAUDE.md rule applies here too: services are instances that receive their collaborators through the constructor, and nothing is static except pure functions and constants.
 - **Navigation.** The root screen has bottom navigation with two tabs in v1: **Items** and **Settings**. A **Craft tree** tab comes later, so the tab list must be easy to extend. Navigation uses **Navigation 3** (ADR 0013): each tab keeps its own back stack (`List<Screen>`) in one `Navigator` state holder, following the Nav3 multiple-back-stacks recipe, and `NavDisplay` renders it and handles back. Navigation 3 saves the stacks itself (`rememberNavBackStack`), so they survive activity recreation and process death. Each pushed entry is a distinct instance, so the same Item twice in a stack keeps separate state. Non-UI code asks for navigation through events (e.g. `PairingEntry.progressRequests`) instead of holding the `Navigator`. The bottom bar stays visible on screens pushed inside a tab.
   - Tapping an ItemStack inside a recipe pushes another item screen onto the current tab's stack, so the user can follow a chain of recipes as in JEI.
   - Back pops the current tab's stack. At a tab's root, back switches to Items, and at the Items root it exits the app.
@@ -121,9 +121,9 @@ The app is portrait-only on phones in v1. UI strings are English and go through 
 ### Platform wrappers
 
 - **androidApp:**
-  - `MainActivity` builds `AppGraph(driver = AndroidSqliteDriver(...), qrScanner = GmsQrScanner(activity))`.
+  - `MainActivity` gets its `AppGraph` from `createAppGraph(activity)` in `:shared`'s `androidMain`, which builds the `AndroidSqliteDriver`, `GmsQrScanner` and the other platform implementations.
   - The manifest declares an intent filter for `recipehost://pair`, and deep links from `onCreate` / `onNewIntent` go to `AppGraph.pairing.start(uri)`.
-  - `GmsQrScanner` uses `play-services-code-scanner`. This needs Google Play Services; devices without it can still use the deep link from any camera app.
+  - `GmsQrScanner` (in `androidMain`) uses `play-services-code-scanner`. This needs Google Play Services; devices without it can still use the deep link from any camera app.
 - **iosApp (not in v1):** `MainViewController` will build `AppGraph` with `NativeSqliteDriver` and an AVFoundation scanner, and handle the URL scheme. Shared code must not block this.
 
 ### New dependencies
@@ -132,7 +132,7 @@ The app is portrait-only on phones in v1. UI strings are English and go through 
 - Navigation 3 (`navigation3-ui`), `lifecycle-viewmodel-navigation3` and the kotlinx-serialization plugin (ADR 0013)
 - `ktor-network`
 - SQLDelight: the plugin, runtime and coroutines extensions; `android-driver` for Android and `native-driver` for iOS later.
-- `play-services-code-scanner`, in `androidApp` only.
+- `play-services-code-scanner`, in `:shared`'s `androidMain` only.
 - Tests: `kotlinx-coroutines-test`, plus SQLDelight's `sqlite-driver` for JVM and Android host tests.
 
 ## Out of scope (v1)
