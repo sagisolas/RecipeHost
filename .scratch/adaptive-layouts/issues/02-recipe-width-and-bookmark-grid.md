@@ -1,13 +1,13 @@
 # Recipe image width and the bookmark grid
 
-Status: ready-for-agent
+Status: done
 Blocked by: —
 Spec: ../spec.md
 
 ## What
 
 - **Captured recipes:** `CapturedLayout` targets a fixed 280 dp width, limited to its cell, instead of 80% of the window width. `layoutScale` still rounds down to whole pixels. Remove `LAYOUT_WIDTH_FRACTION` and the `LocalWindowInfo` lookup.
-- **Generic recipes:** `GenericLayout` is measured at unlimited width today, so its inputs never wrap and would run into the next cell. Drop the unbounded `wrapContentSize` and let the inputs wrap within the cell.
+- **Generic recipes:** `GenericLayout` is measured at unlimited width today, so its inputs never wrap and would run into the next cell. Drop the unbounded `wrapContentSize` and let the inputs wrap within the cell. Results wrap after three, so they leave the inputs room.
 - **Bookmarks:** replace the `LazyColumn` with a `LazyVerticalGrid` using `GridCells.Adaptive` with a 300 dp minimum. Keep the 16 dp gap, now in both directions, and the current keys.
 
 ## Acceptance

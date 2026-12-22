@@ -13,8 +13,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -30,6 +31,9 @@ import org.sagisolas.recipehost.shared.generated.resources.Res
 import org.sagisolas.recipehost.shared.generated.resources.bookmarks_empty
 import org.sagisolas.recipehost.shared.generated.resources.bookmarks_remove
 import org.sagisolas.recipehost.shared.generated.resources.ic_delete
+import org.sagisolas.recipehost.ui.AppTheme
+import org.sagisolas.recipehost.ui.SampleRecipeLayouts
+import org.sagisolas.recipehost.ui.WindowSizePreviews
 import org.sagisolas.recipehost.ui.designsystem.McIconButton
 import org.sagisolas.recipehost.ui.designsystem.McSlot
 import org.sagisolas.recipehost.ui.designsystem.McText
@@ -42,10 +46,12 @@ import org.sagisolas.recipehost.ui.navigation.Navigator
 import org.sagisolas.recipehost.ui.navigation.Screen
 import org.sagisolas.recipehost.ui.recipe.RecipeLayout
 import org.sagisolas.recipehost.ui.recipe.RecipeVariantDropdown
+import org.sagisolas.recipehost.ui.rememberSampleIconAtlases
+import org.sagisolas.recipehost.ui.rememberSampleLayoutImages
 import org.sagisolas.recipehost.ui.tabScreenInsetsPadding
 
 /**
- * The Bookmarks tab's root: every bookmarked recipe, newest first, each headed by its result with
+ * The Bookmarks tab's root: a grid of every bookmarked recipe, newest first, each headed by its result with
  * a button that removes the bookmark. Tapping a stack opens its Item in this tab.
  */
 @Composable
@@ -57,8 +63,27 @@ internal fun BookmarksScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val open = { itemId: String -> navigator.push(Screen.Item(itemId)) }
-    val bookmarks = state.bookmarks
+    BookmarksContent(
+        state.bookmarks,
+        atlases,
+        layoutImages,
+        onRemove = viewModel::remove,
+        onSelectVariant = viewModel::selectVariant,
+        onOpen = { navigator.push(Screen.Item(it)) },
+        modifier,
+    )
+}
+
+@Composable
+private fun BookmarksContent(
+    bookmarks: List<BookmarkUi>?,
+    atlases: IconAtlasCache,
+    layoutImages: LayoutImageCache,
+    onRemove: (recipeId: String) -> Unit,
+    onSelectVariant: (recipeId: String, index: Int) -> Unit,
+    onOpen: (itemId: String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Box(modifier.fillMaxSize().mcBackground(McTheme.skin.screen).tabScreenInsetsPadding()) {
         when {
             // Until the first state arrives, the empty hint would flash.
@@ -76,9 +101,11 @@ internal fun BookmarksScreen(
             }
 
             else -> {
-                LazyColumn(
+                LazyVerticalGrid(
+                    GridCells.Adaptive(BookmarkMinWidth),
                     Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     items(bookmarks, key = { it.recipeId }) { bookmark ->
@@ -86,9 +113,9 @@ internal fun BookmarksScreen(
                             bookmark,
                             atlases,
                             layoutImages,
-                            onRemove = { viewModel.remove(bookmark.recipeId) },
-                            onSelectVariant = { viewModel.selectVariant(bookmark.recipeId, it) },
-                            onOpen = open,
+                            onRemove = { onRemove(bookmark.recipeId) },
+                            onSelectVariant = { onSelectVariant(bookmark.recipeId, it) },
+                            onOpen = onOpen,
                         )
                     }
                 }
@@ -123,5 +150,27 @@ private fun Bookmark(
         }
         RecipeVariantDropdown(bookmark.variants, bookmark.selectedVariant, onSelectVariant)
         RecipeLayout(bookmark.layout, atlases, layoutImages, onOpen)
+    }
+}
+
+/** Fits a bookmark's title and a captured recipe; the grid has as many columns of it as fit. */
+private val BookmarkMinWidth = 300.dp
+
+@WindowSizePreviews
+@Composable
+private fun BookmarksPreview() {
+    val bookmarks =
+        SampleRecipeLayouts.mapIndexed { i, layout ->
+            BookmarkUi("sample:$i", null, "Bookmark $i", "Crafting", emptyList(), 0, layout)
+        }
+    AppTheme {
+        BookmarksContent(
+            bookmarks,
+            rememberSampleIconAtlases(),
+            rememberSampleLayoutImages(),
+            onRemove = {},
+            onSelectVariant = { _, _ -> },
+            onOpen = {},
+        )
     }
 }

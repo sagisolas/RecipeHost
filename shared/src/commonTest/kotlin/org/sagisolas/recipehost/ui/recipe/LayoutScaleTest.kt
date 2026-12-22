@@ -11,16 +11,21 @@ import kotlin.test.assertEquals
 
 class LayoutScaleTest {
     @Test
-    fun theLargestWholeScaleThatFitsIsChosen() {
-        assertEquals(6, layoutScale(availableWidthPx = 1080, layoutWidth = 176))
-        assertEquals(6, layoutScale(availableWidthPx = 1056, layoutWidth = 176), "6 × 176 = 1056 fits exactly")
-        assertEquals(5, layoutScale(availableWidthPx = 1055, layoutWidth = 176))
-        assertEquals(1, layoutScale(availableWidthPx = 176, layoutWidth = 176))
+    fun theLargestWholeScaleThatFitsTheTargetIsChosen() {
+        assertEquals(6, layoutScale(targetWidthPx = 1080, availableWidthPx = 2000, layoutWidth = 176))
+        assertEquals(6, layoutScale(1056, availableWidthPx = 2000, layoutWidth = 176), "6 × 176 = 1056 fits exactly")
+        assertEquals(5, layoutScale(targetWidthPx = 1055, availableWidthPx = 2000, layoutWidth = 176))
+        assertEquals(1, layoutScale(targetWidthPx = 176, availableWidthPx = 2000, layoutWidth = 176))
     }
 
     @Test
-    fun aLayoutWiderThanTheSectionIsStillDrawnAtScaleOne() {
-        assertEquals(1, layoutScale(availableWidthPx = 100, layoutWidth = 176))
+    fun aCellNarrowerThanTheTargetLimitsTheScale() {
+        assertEquals(3, layoutScale(targetWidthPx = 1080, availableWidthPx = 600, layoutWidth = 176))
+    }
+
+    @Test
+    fun aLayoutWiderThanTheCellIsStillDrawnAtScaleOne() {
+        assertEquals(1, layoutScale(targetWidthPx = 1080, availableWidthPx = 100, layoutWidth = 176))
     }
 
     @Test

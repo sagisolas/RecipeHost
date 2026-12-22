@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -38,7 +37,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -81,7 +79,7 @@ internal fun RecipeLayout(
 }
 
 /**
- * The inputs in a wrapped row, an arrow, then the results, each in an [McSlot]. A recipe with no
+ * The inputs in a wrapped row, an arrow, then the results, wrapped too, each in an [McSlot]. A recipe with no
  * inputs shows a pixel "?" in their place.
  */
 @Composable
@@ -91,11 +89,6 @@ private fun GenericLayout(
     onOpen: (String) -> Unit,
 ) {
     Row(
-        modifier =
-            Modifier.wrapContentSize(
-                unbounded = true,
-                align = Alignment.TopStart,
-            ),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -117,7 +110,7 @@ private fun GenericLayout(
             contentDescription = null,
             colorFilter = ColorFilter.tint(McTheme.colors.textOnDark),
         )
-        FlowRow {
+        FlowRow(maxItemsInEachRow = MAX_RESULTS_IN_ROW) {
             layout.results.forEach { McSlot { StackCell(it, atlases, onOpen, Modifier.fillMaxSize()) } }
         }
     }
@@ -153,10 +146,10 @@ private fun UnknownInputs() {
 }
 
 /**
- * The layout's image, centred, at the largest whole scale that fits [LAYOUT_WIDTH_FRACTION] of the
- * screen width (and the section), nearest-neighbour, with each stack in its scaled slot
- * rectangle. The image already has the slots' frames, so no [McSlot]. Its space is kept while
- * the image loads, so the list doesn't jump.
+ * The layout's image, centred, at the largest whole scale that fits [CapturedLayoutWidth] (and the
+ * section), nearest-neighbour, with each stack in its scaled slot rectangle. The image already has
+ * the slots' frames, so no [McSlot]. Its space is kept while the image loads, so the list doesn't
+ * jump.
  */
 @Composable
 private fun CapturedLayout(
@@ -167,11 +160,10 @@ private fun CapturedLayout(
 ) {
     val image = layoutImage(LayoutImageKey.Layout(layout.key), layoutImages)
     val patch = layout.patch?.let { layoutImage(LayoutImageKey.Patch(it.key), layoutImages) }
-    val screenWidth = LocalWindowInfo.current.containerSize.width
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val available = (screenWidth * LAYOUT_WIDTH_FRACTION).toInt().coerceAtMost(constraints.maxWidth)
-        val scale = layoutScale(available, layout.width)
         val density = LocalDensity.current
+        val targetWidth = with(density) { CapturedLayoutWidth.roundToPx() }
+        val scale = layoutScale(targetWidth, constraints.maxWidth, layout.width)
         val size = with(density) { Modifier.size((layout.width * scale).toDp(), (layout.height * scale).toDp()) }
         Box(size) {
             // A patched layout waits for its patch, so it never shows another recipe's text or frame.
@@ -301,13 +293,14 @@ private fun LayoutSlotUi.scaled(scale: Int) = scaledRect(x, y, width, height, sc
 
 /**
  * The largest whole number of screen px per GUI px at which a [layoutWidth] GUI px wide layout
- * fits in [availableWidthPx], so nearest-neighbour scaling keeps every texture pixel the same
- * size. A layout wider than the space is still drawn at 1.
+ * fits in both [targetWidthPx] and [availableWidthPx], so nearest-neighbour scaling keeps every
+ * texture pixel the same size. A layout wider than the space is still drawn at 1.
  */
 internal fun layoutScale(
+    targetWidthPx: Int,
     availableWidthPx: Int,
     layoutWidth: Int,
-): Int = if (layoutWidth <= 0) 1 else (availableWidthPx / layoutWidth).coerceAtLeast(1)
+): Int = if (layoutWidth <= 0) 1 else (minOf(targetWidthPx, availableWidthPx) / layoutWidth).coerceAtLeast(1)
 
 /** A `Recipe slot`'s rectangle in GUI px, in screen px at [scale]. */
 internal fun scaledRect(
@@ -350,8 +343,11 @@ internal fun patchTiles(
 /** A patch tile's side in GUI px; the protocol fixes it. */
 private const val PATCH_TILE = 8
 
-/** How much of the screen width a captured layout may take. */
-private const val LAYOUT_WIDTH_FRACTION = 0.8f
+/** The width a captured layout is drawn at, whatever its own size, less the rounding to a whole scale. */
+private val CapturedLayoutWidth = 280.dp
+
+/** Keeps a generic recipe's results from taking the inputs' width. */
+private const val MAX_RESULTS_IN_ROW = 3
 
 /** An Item's size in GUI px. */
 private const val ITEM_GUI_PX = 16
