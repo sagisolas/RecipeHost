@@ -117,7 +117,6 @@ kotlin {
             implementation(libs.playServices.codeScanner)
             implementation(libs.androidx.activity)
             implementation(libs.compose.uiToolingPreview)
-            implementation(libs.compose.uiTooling)
         }
         commonMain.dependencies {
             implementation(libs.wire.runtime)
