@@ -1,0 +1,82 @@
+name: check
+permissions:
+  contents: read
+  checks: write
+on:
+  pull_request:
+  push:
+    branches: [main]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  minecraft-mod: 
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v7
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+      - name: Formatting
+        run: ./gradlew spotlessCheck
+      - name: Build
+        run: ./gradlew :mod:fabric:assemble :mod:neoforge:assemble :mod:common:testClasses :protocol:testClasses
+      - name: Unit tests
+        run: ./gradlew :mod:common:test :protocol:test
+      - name: Test report
+        uses: mikepenz/action-junit-report@v6
+        if: success() || failure()
+        with:
+          check_name: Mod Test Report
+          report_paths: |
+            mod/common/build/test-results/test/TEST-*.xml
+            protocol/build/test-results/test/TEST-*.xml
+      - name: Upload artifact (fabric)
+        uses: actions/upload-artifact@v7
+        with:
+          name: mod-fabric
+          path: mod/fabric/build/libs/*.jar
+          compression-level: 0
+      - name: Upload artifact (neoforge)
+        uses: actions/upload-artifact@v7
+        with:
+          name: mod-neoforge
+          path: mod/neoforge/build/libs/*.jar
+          compression-level: 0
+  
+  android-app:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v7
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+      - name: Formatting
+        run: ./gradlew spotlessCheck
+      - name: Build
+        run: ./gradlew :androidApp:assembleDebug :shared:compileAndroidHostTest
+      - name: Unit tests
+        run: ./gradlew :shared:testAndroidHostTest --continue
+      - name: Test report
+        uses: mikepenz/action-junit-report@v6
+        if: success() || failure()
+        with:
+          check_name: App Test Report
+          report_paths: 'shared/build/test-results/testAndroidHostTest/TEST-*.xml'
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-app-debug
+          path: androidApp/build/outputs/apk/debug/*.apk
+          compression-level: 0
+        
