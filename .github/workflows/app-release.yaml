@@ -1,0 +1,62 @@
+name: app-release
+on: 
+  push: 
+    tags: 
+      - 'app/v*'
+concurrency: 
+  group: app-publish-${{ github.ref }}
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yaml
+    permissions: 
+      contents: read
+      checks: write
+  android-release:
+    needs: ci
+    runs-on: ubuntu-latest
+    environment: google-play-internal
+    permissions: 
+      contents: write
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v7.0.1
+      - name: Setup Java
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6.5.0
+      - name: Build signed release
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"     
+          ./gradlew :androidApp:assembleRelease :androidApp:bundleRelease \
+            -Papp_version="${GITHUB_REF_NAME#app/v}" \
+            -PreleaseStoreFile="$RUNNER_TEMP/release.jks" \
+            -PreleaseStorePassword="$KEYSTORE_PASSWORD" \
+            -PreleaseKeyAlias=recipehost \
+            -PreleaseKeyPassword="$KEY_PASSWORD"
+      - name: Upload bundle to internal testing
+        uses: r0adkll/upload-google-play@v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.SERVICE_ACCOUNT_JSON }}
+          packageName: org.sagisolas.recipehost
+          tracks: qa
+          releaseFiles: 'androidApp/build/outputs/bundle/release/*.aab'
+          mappingFile: androidApp/build/outputs/mapping/release/mapping.txt
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            -t "RecipeHost App ${GITHUB_REF_NAME#app/v}" \
+            --verify-tag \
+            androidApp/build/outputs/apk/release/*.apk \
+            androidApp/build/outputs/mapping/release/mapping.txt
+
+      
