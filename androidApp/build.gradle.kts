@@ -20,6 +20,10 @@ val localProperties =
 
 fun signingProperty(name: String): String? = localProperties.getProperty(name) ?: providers.gradleProperty(name).orNull
 
+base {
+    archivesName = "recipehost-${providers.gradleProperty("app_version").get()}"
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_11
